@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>树虫助手 - 登录</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+            background: #f5f3ef;
+            display: flex; justify-content: center; align-items: center;
+            height: 100vh;
+        }
+        .login-box {
+            background: #fff; border-radius: 20px; padding: 40px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.06);
+            width: 380px; text-align: center;
+        }
+        .login-box .icon { font-size: 40px; }
+        .login-box h1 { font-size: 22px; color: #5b4b3a; margin: 10px 0; }
+        .login-box input {
+            display: block; width: 100%; margin: 12px 0; padding: 12px 16px;
+            border: 1px solid #e0d6c6; border-radius: 10px; font-size: 14px;
+            background: #fdfcfa; outline: none;
+        }
+        .login-box button {
+            width: 100%; padding: 12px; border: none; border-radius: 24px;
+            background: #b7a88b; color: #fff; font-size: 15px; font-weight: 600;
+            cursor: pointer; margin-top: 8px;
+        }
+        .login-box button:hover { background: #a69570; }
+        .tab { display: flex; gap: 0; margin-bottom: 20px; }
+        .tab span {
+            flex: 1; padding: 10px; cursor: pointer; border-bottom: 2px solid #e0d6c6;
+            color: #a89b84;
+        }
+        .tab span.active { border-bottom-color: #b7a88b; color: #5b4b3a; font-weight: 600; }
+        .msg { color: #c0392b; font-size: 13px; margin-top: 8px; min-height: 20px; }
+        .msg.success { color: #27ae60; }
+    </style>
+</head>
+<body>
+    <div class="login-box">
+        <div class="icon">🐛</div>
+        <h1>树虫的生活助手</h1>
+        <div class="tab">
+            <span id="tabLogin" class="active" onclick="switchTab('login')">登录</span>
+            <span id="tabRegister" onclick="switchTab('register')">注册</span>
+        </div>
+        <div id="formLogin">
+            <input type="text" id="loginUser" placeholder="用户名">
+            <input type="password" id="loginPass" placeholder="密码">
+            <button onclick="doLogin()">登 录</button>
+        </div>
+        <div id="formRegister" style="display:none">
+            <input type="text" id="regUser" placeholder="用户名">
+            <input type="password" id="regPass" placeholder="密码">
+            <button onclick="doRegister()">注 册</button>
+        </div>
+        <div class="msg" id="msg"></div>
+    </div>
+
+    <script>
+        function switchTab(t) {
+            document.getElementById('tabLogin').classList.toggle('active', t==='login');
+            document.getElementById('tabRegister').classList.toggle('active', t==='register');
+            document.getElementById('formLogin').style.display = t==='login' ? 'block' : 'none';
+            document.getElementById('formRegister').style.display = t==='register' ? 'block' : 'none';
+            document.getElementById('msg').textContent = '';
+        }
+        async function doLogin() {
+            const u = document.getElementById('loginUser').value;
+            const p = document.getElementById('loginPass').value;
+            const res = await fetch('/api/login', {
+                method: 'POST', headers: {'Content-Type':'application/json'},
+                body: JSON.stringify({username: u, password: p})
+            });
+            const data = await res.json();
+            if (data.success) location.href = '/';
+            else document.getElementById('msg').textContent = data.message;
+        }
+        async function doRegister() {
+            const u = document.getElementById('regUser').value;
+            const p = document.getElementById('regPass').value;
+            const res = await fetch('/api/register', {
+                method: 'POST', headers: {'Content-Type':'application/json'},
+                body: JSON.stringify({username: u, password: p})
+            });
+            const data = await res.json();
+            const msg = document.getElementById('msg');
+            if (data.success) { msg.className = 'msg success'; msg.textContent = '注册成功，请登录'; switchTab('login'); }
+            else { msg.className = 'msg'; msg.textContent = '注册失败'; }
+        }
+    </script>
+</body>
+</html>

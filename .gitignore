@@ -1,0 +1,9 @@
+.env
+uploads/
+dist/
+build/
+*.spec
+__pycache__/
+*.pyc
+debug.log
+error.log

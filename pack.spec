@@ -1,0 +1,36 @@
+# -*- mode: python ; coding: utf-8 -*-
+a = Analysis(
+    ['desktop.py'],
+    pathex=[],
+    binaries=[],
+    datas=[('templates', 'templates'), ('config.py', '.'), ('modules', 'modules'), ('db', 'db')],
+    hiddenimports=['flask', 'mysql.connector', 'mysql.connector.plugins', 'flaskwebgui', 'psutil', 'modules', 'modules.user', 'modules.todo', 'modules.habit', 'modules.finance', 'modules.reminder', 'modules.note', 'modules.writing', 'modules.idea', 'modules.mood', 'modules.assistant', 'db', 'db.connection'],
+    hookspath=[],
+    hooksconfig={},
+    runtime_hooks=[],
+    excludes=[],
+    noarchive=False,
+    optimize=0,
+)
+pyz = PYZ(a.pure)
+exe = EXE(
+    pyz,
+    a.scripts,
+    a.binaries,
+    a.datas,
+    [],
+    name='树虫',
+    debug=False,
+    bootloader_ignore_signals=False,
+    strip=False,
+    upx=True,
+    upx_exclude=[],
+    runtime_tmpdir=None,
+    console=False,
+    disable_windowed_traceback=False,
+    argv_emulation=False,
+    target_arch=None,
+    codesign_identity=None,
+    entitlements_file=None,
+    icon=None,
+)

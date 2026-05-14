@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>树虫的生活助手</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+            background: #f5f3ef; color: #3e3a35; display: flex; height: 100vh;
+        }
+        .sidebar {
+            width: 220px; background: #fff; border-right: 1px solid #e6ddd2;
+            display: flex; flex-direction: column; box-shadow: 2px 0 12px rgba(0,0,0,0.03);
+        }
+        .logo { padding: 24px 20px 16px; border-bottom: 1px solid #f0ebe0; }
+        .logo .icon { font-size: 26px; }
+        .logo h1 { font-size: 17px; color: #5b4b3a; margin-top: 4px; }
+        .nav { list-style: none; padding: 10px; flex: 1; overflow-y: auto; }
+        .nav li {
+            padding: 11px 14px; margin: 2px 0; border-radius: 10px; cursor: pointer;
+            font-size: 14px; color: #5e5548; transition: 0.15s; display: flex; align-items: center; gap: 8px;
+        }
+        .nav li:hover { background: #f7f3ec; }
+        .nav li.active { background: #ede4d6; color: #4a3e2c; font-weight: 600; }
+        .user-area {
+            padding: 14px 18px; border-top: 1px solid #f0ebe0;
+            display: flex; align-items: center; gap: 8px; font-size: 13px;
+        }
+        .user-area button { margin-left: auto; background: none; border: 1px solid #d6ccbb; padding: 4px 12px; border-radius: 12px; cursor: pointer; font-size: 11px; color: #8b7b65; }
+        .main { flex: 1; display: flex; flex-direction: column; background: #faf9f6; }
+        .topbar {
+            height: 52px; background: #fff; border-bottom: 1px solid #e8e0d5;
+            display: flex; align-items: center; padding: 0 24px; font-weight: 500; font-size: 15px;
+        }
+        .content { flex: 1; padding: 24px; overflow-y: auto; }
+        .card {
+            background: #fff; border-radius: 14px; padding: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.03); border: 1px solid #ede6da; margin-bottom: 16px;
+        }
+        .card h3 { font-size: 15px; color: #4a3e2c; margin-bottom: 12px; }
+        input, textarea, select {
+            border: 1px solid #e0d6c6; border-radius: 8px; padding: 8px 12px;
+            font-size: 13px; background: #fdfcfa; outline: none; font-family: inherit;
+        }
+        button {
+            background: #b7a88b; border: none; color: #fff; padding: 8px 18px;
+            border-radius: 18px; cursor: pointer; font-size: 13px; font-weight: 500;
+        }
+        button:hover { background: #a69570; }
+        button.small { padding: 4px 12px; font-size: 11px; }
+        .row { display: flex; gap: 14px; flex-wrap: wrap; }
+        .tag {
+            font-size: 10px; background: #f0e6d8; color: #6b5a3e;
+            padding: 2px 10px; border-radius: 12px;
+        }
+        .assist-input {
+            display: flex; gap: 10px;
+        }
+        .assist-input input { flex: 1; }
+        .chat-box { max-height: 300px; overflow-y: auto; margin-bottom: 10px; }
+        .chat-msg { margin: 6px 0; padding: 8px 12px; border-radius: 10px; font-size: 13px; max-width: 80%; }
+        .chat-user { background: #ede4d6; margin-left: auto; }
+        .chat-bot { background: #f5f0e6; }
+    </style>
+</head>
+<body>
+    <div class="sidebar">
+        <div class="logo"><span class="icon">🐛</span><h1>树虫助手</h1></div>
+        <ul class="nav" id="nav">
+            <li class="active" data-page="assistant">🤖 智能助手</li>
+            <li data-page="todo">✅ 待办事项</li>
+            <li data-page="habit">🌱 习惯打卡</li>
+            <li data-page="finance">💰 记账分析</li>
+            <li data-page="reminder">📅 纪念日</li>
+            <li data-page="note">📝 简易笔记</li>
+            <li data-page="writing">✍️ 写作区</li>
+            <li data-page="idea">💡 灵感速记</li>
+            <li data-page="mood">🎭 每日心情</li>
+        </ul>
+        <div class="user-area">
+            🐛 <span id="username">加载中...</span>
+            <button onclick="logout()">退出</button>
+        </div>
+    </div>
+    <div class="main">
+        <div class="topbar" id="pageTitle">🤖 智能助手</div>
+        <div class="content" id="pageContent"></div>
+    </div>
+
+    <script>
+        let currentPage = 'assistant';
+
+        // 页面切换
+        document.getElementById('nav').addEventListener('click', e => {
+            const li = e.target.closest('li');
+            if (!li) return;
+            document.querySelectorAll('.nav li').forEach(el => el.classList.remove('active'));
+            li.classList.add('active');
+            currentPage = li.dataset.page;
+            document.getElementById('pageTitle').textContent = li.textContent;
+            loadPage(currentPage);
+        });
+
+        // 加载用户信息
+        fetch('/api/user').then(r => r.json()).then(d => {
+            if (!d.logged_in) location.href = '/login.html';
+            else document.getElementById('username').textContent = d.username;
+        });
+
+        function logout() {
+            fetch('/api/logout', {method:'POST'}).then(() => location.href = '/login.html');
+        }
+
+        // ========== 页面加载 ==========
+        function loadPage(page) {
+            const c = document.getElementById('pageContent');
+            switch(page) {
+                case 'assistant': loadAssistant(c); break;
+                case 'todo': loadTodo(c); break;
+                case 'habit': loadHabit(c); break;
+                case 'finance': loadFinance(c); break;
+                case 'reminder': loadReminder(c); break;
+                case 'note': loadNote(c); break;
+                case 'writing': loadWriting(c); break;
+                case 'idea': loadIdea(c); break;
+                case 'mood': loadMood(c); break;
+            }
+        }
+
+        // ========== 智能助手 ==========
+        function loadAssistant(c) {
+            c.innerHTML = `<div class="card">
+                <div class="chat-box" id="chatBox"></div>
+                <div class="assist-input">
+                    <input id="assistInput" placeholder="输入指令，如：帮我记一笔晚餐68元..." onkeydown="if(event.key==='Enter')sendMsg()">
+                    <button onclick="sendMsg()">发送</button>
+                </div>
+            </div>`;
+        }
+        function sendMsg() {
+            const input = document.getElementById('assistInput');
+            const msg = input.value.trim();
+            if (!msg) return;
+            const box = document.getElementById('chatBox');
+            box.innerHTML += `<div class="chat-msg chat-user">${msg}</div>`;
+            input.value = '';
+            fetch('/api/assistant', {
+                method:'POST', headers:{'Content-Type':'application/json'},
+                body: JSON.stringify({message: msg})
+            }).then(r => r.json()).then(d => {
+                box.innerHTML += `<div class="chat-msg chat-bot">${d.reply}</div>`;
+                box.scrollTop = box.scrollHeight;
+            });
+        }
+
+        // ========== 待办 ==========
+        function loadTodo(c) {
+    c.innerHTML = `<div class="card">
+        <h3>添加待办</h3>
+        <div class="row">
+            <input id="todoTitle" placeholder="标题"><input id="todoDue" placeholder="截止时间(可选)">
+            <select id="todoPriority"><option>高</option><option selected>中</option><option>低</option></select>
+            <input type="file" id="todoImage" accept="image/*">
+            <button onclick="addTodo()">添加</button>
+        </div>
+    </div>
+    <div class="card"><h3>待办列表</h3><div id="todoList"></div></div>`;
+    refreshTodo();
+}
+
+async function addTodo() {
+    const title = document.getElementById('todoTitle').value;
+    const priority = document.getElementById('todoPriority').value;
+    const due_time = document.getElementById('todoDue').value || null;
+    const file = document.getElementById('todoImage').files[0];
+
+    const res = await fetch('/api/todo', {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({title, priority, due_time})
+    });
+    const data = await res.json();
+
+    if (file && data.todo_id) {
+        const form = new FormData();
+        form.append('file', file);
+        form.append('module', 'todo');
+        form.append('record_id', data.todo_id);
+        await fetch('/api/image/upload', {method:'POST', body:form});
+    }
+    refreshTodo();
+}
+
+function refreshTodo() {
+    fetch('/api/todo').then(r => r.json()).then(data => {
+        const container = document.getElementById('todoList');
+        container.innerHTML = '';
+        data.forEach(t => {
+            fetch('/api/image/list?module=todo&record_id=' + t.id).then(r => r.json()).then(imgs => {
+                let imgIcon = imgs.length > 0 ? ` <span style="cursor:pointer" onclick="viewTodoImg(${t.id})">🖼️</span>` : '';
+                container.innerHTML += `<div style="padding:8px 0;border-bottom:1px solid #f0e9dc;display:flex;align-items:center;gap:10px">
+                    <span style="${t.is_done?'text-decoration:line-through;color:#b7ab95':''}">[${t.priority}] ${t.title} ${t.due_time||''}${imgIcon}</span>
+                    ${!t.is_done ? `<button class="small" onclick="doneTodo(${t.id})">完成</button>` : '✅'}
+                    <button class="small" style="background:#c9b1b1" onclick="delTodo(${t.id})">删除</button>
+                </div>`;
+            });
+        });
+    });
+}
+
+function doneTodo(id) { fetch('/api/todo/'+id, {method:'PUT'}).then(refreshTodo); }
+function delTodo(id) { fetch('/api/todo/'+id, {method:'DELETE'}).then(refreshTodo); }
+
+function viewTodoImg(todoId) {
+    fetch('/api/image/list?module=todo&record_id=' + todoId).then(r => r.json()).then(imgs => {
+        if (imgs.length > 0) {
+            const existing = document.getElementById('imgPop');
+            if (existing) existing.remove();
+            document.getElementById('todoList').insertAdjacentHTML('afterend',
+                `<div id="imgPop" class="card"><img src="${imgs[0].url}" style="max-width:300px;border-radius:8px"><br><button class="small" onclick="document.getElementById('imgPop').remove()">关闭</button></div>`
+            );
+        }
+    });
+}
+        // ========== 记账 ==========
+        function loadFinance(c) {
+    c.innerHTML = `<div class="card">
+        <h3>记一笔</h3>
+        <div class="row">
+            <select id="finType"><option>支出</option><option>收入</option></select>
+            <input id="finAmount" placeholder="金额" type="number" step="0.01">
+            <input id="finCat" placeholder="分类">
+            <input id="finNote" placeholder="备注(可选)">
+            <input type="file" id="finImage" accept="image/*">
+            <button onclick="addFinance()">记录</button>
+        </div>
+    </div>
+    <div class="card"><h3>本月概览</h3><div id="finSummary"></div></div>
+    <div class="card"><h3>最近记录</h3><div id="finList"></div></div>`;
+    refreshFinance();
+}
+
+async function addFinance() {
+    const type = document.getElementById('finType').value;
+    const amount = parseFloat(document.getElementById('finAmount').value);
+    const category = document.getElementById('finCat').value;
+    const note = document.getElementById('finNote').value;
+    const file = document.getElementById('finImage').files[0];
+
+    const res = await fetch('/api/finance', {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({type, amount, category, note})
+    });
+    const data = await res.json();
+
+    if (file && data.fin_id) {
+        const form = new FormData();
+        form.append('file', file);
+        form.append('module', 'finance');
+        form.append('record_id', data.fin_id);
+        await fetch('/api/image/upload', {method:'POST', body:form});
+    }
+    refreshFinance();
+}
+
+function refreshFinance() {
+    fetch('/api/finance/summary').then(r=>r.json()).then(d=>{
+        document.getElementById('finSummary').innerHTML =
+            `💰收入 +¥${d.income.toFixed(2)} &nbsp; 💸支出 -¥${d.expense.toFixed(2)} &nbsp; 🧾结余 ¥${(d.income-d.expense).toFixed(2)}`;
+    });
+    fetch('/api/finance').then(r=>r.json()).then(data=>{
+        const container = document.getElementById('finList');
+        container.innerHTML = '';
+        data.forEach(t => {
+            fetch('/api/image/list?module=finance&record_id=' + t.id).then(r=>r.json()).then(imgs => {
+                let imgIcon = imgs.length > 0 ? ` <span style="cursor:pointer" onclick="viewFinImg(${t.id})">🖼️</span>` : '';
+                container.innerHTML += `<div style="padding:6px 0;border-bottom:1px solid #f0e9dc">${t.type==='收入'?'+':'-'}¥${t.amount.toFixed(2)} [${t.category}] ${t.note||''} | ${t.date}${imgIcon}</div>`;
+            });
+        });
+    });
+}
+
+function viewFinImg(finId) {
+    fetch('/api/image/list?module=finance&record_id=' + finId).then(r=>r.json()).then(imgs => {
+        if (imgs.length > 0) {
+            const existing = document.getElementById('imgPop');
+            if (existing) existing.remove();
+            document.getElementById('finList').insertAdjacentHTML('afterend',
+                `<div id="imgPop" class="card"><img src="${imgs[0].url}" style="max-width:300px;border-radius:8px"><br><button class="small" onclick="document.getElementById('imgPop').remove()">关闭</button></div>`
+            );
+        }
+    });
+}
+
+        // ========== 习惯 ==========
+        function loadHabit(c) {
+    c.innerHTML = `<div class="card">
+        <h3>创建习惯</h3>
+        <div class="row">
+            <input id="habitName" placeholder="习惯名"><select id="habitFreq"><option>每日</option><option>每周</option></select>
+            <input type="file" id="habitImage" accept="image/*">
+            <button onclick="addHabit()">创建</button>
+        </div>
+    </div>
+    <div class="card"><h3>习惯列表</h3><div id="habitList"></div></div>`;
+    refreshHabit();
+}
+
+async function addHabit() {
+    const name = document.getElementById('habitName').value;
+    const frequency = document.getElementById('habitFreq').value;
+    const file = document.getElementById('habitImage').files[0];
+
+    const res = await fetch('/api/habit', {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({name, frequency})
+    });
+    const data = await res.json();
+
+    if (file && data.habit_id) {
+        const form = new FormData();
+        form.append('file', file);
+        form.append('module', 'habit');
+        form.append('record_id', data.habit_id);
+        await fetch('/api/image/upload', {method:'POST', body:form});
+    }
+    refreshHabit();
+}
+
+function refreshHabit() {
+    fetch('/api/habit').then(r=>r.json()).then(data=>{
+        const container = document.getElementById('habitList');
+        container.innerHTML = '';
+        data.forEach(h => {
+            fetch('/api/image/list?module=habit&record_id=' + h.id).then(r=>r.json()).then(imgs => {
+                let imgIcon = imgs.length > 0 ? ` <span style="cursor:pointer" onclick="viewHabitImg(${h.id})">🖼️</span>` : '';
+                container.innerHTML += `<div style="padding:6px 0;border-bottom:1px solid #f0e9dc">🌱 [${h.frequency}] ${h.name}${imgIcon}
+                    <button class="small" onclick="checkinHabit(${h.id})">打卡</button></div>`;
+            });
+        });
+    });
+}
+
+function checkinHabit(id) { fetch('/api/habit/'+id+'/checkin', {method:'POST'}).then(refreshHabit); }
+
+function viewHabitImg(id) {
+    fetch('/api/image/list?module=habit&record_id=' + id).then(r=>r.json()).then(imgs => {
+        if (imgs.length > 0) {
+            const existing = document.getElementById('imgPop');
+            if (existing) existing.remove();
+            document.getElementById('habitList').insertAdjacentHTML('afterend',
+                `<div id="imgPop" class="card"><img src="${imgs[0].url}" style="max-width:300px;border-radius:8px"><br><button class="small" onclick="document.getElementById('imgPop').remove()">关闭</button></div>`
+            );
+        }
+    });
+}
+
+        // ========== 笔记 ==========
+        function loadNote(c) {
+    c.innerHTML = `<div class="card">
+        <h3>写笔记</h3>
+        <input id="noteTitle" placeholder="标题" style="width:100%;margin-bottom:8px"><br>
+        <textarea id="noteContent" placeholder="内容..." rows="3" style="width:100%;margin-bottom:8px"></textarea>
+        <input id="noteTag" placeholder="标签">
+        <input type="file" id="noteImage" accept="image/*" style="margin-left:8px">
+        <button onclick="addNote()">保存</button>
+    </div>
+    <div class="card"><h3>笔记列表</h3><div id="noteList"></div></div>`;
+    refreshNote();
+}
+        function refreshNote() {
+            fetch('/api/note').then(r=>r.json()).then(data=>{
+                document.getElementById('noteList').innerHTML = data.map(n =>
+                    `<div style="padding:6px 0;border-bottom:1px solid #f0e9dc;cursor:pointer" onclick="viewNote(${n.id})">📄 ${n.title} <span class="tag">${n.tag}</span></div>`
+                ).join('');
+            });
+        }
+        async function addNote() {
+    const title = document.getElementById('noteTitle').value;
+    const content = document.getElementById('noteContent').value;
+    const tag = document.getElementById('noteTag').value;
+    const file = document.getElementById('noteImage').files[0];
+
+    const res = await fetch('/api/note', {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({title, content, tag})
+    });
+    const data = await res.json();
+
+    if (file) {
+        const form = new FormData();
+        form.append('file', file);
+        form.append('module', 'note');
+        form.append('record_id', data.note_id);
+        await fetch('/api/image/upload', {method:'POST', body:form});
+    }
+    refreshNote();
+    alert('保存成功');
+}
+        function viewNote(id) {
+    const existing = document.getElementById('noteDetail');
+    if (existing) existing.remove();
+
+    fetch('/api/note/' + id).then(r => r.json()).then(d => {
+        fetch('/api/image/list?module=note&record_id=' + id).then(r => r.json()).then(imgs => {
+            let imgHtml = imgs.map(i => `<img src="${i.url}" style="max-width:200px;margin:4px;border-radius:8px">`).join('');
+            document.getElementById('noteList').insertAdjacentHTML('afterend', `
+                <div class="card" id="noteDetail">
+                    <h3>${d.title}</h3>
+                    <span class="tag">${d.tag}</span>
+                    <p style="margin-top:8px;white-space:pre-wrap">${d.content}</p>
+                    <div style="margin-top:8px">${imgHtml}</div>
+                    <button class="small" style="margin-top:8px;background:#c9b1b1" onclick="document.getElementById('noteDetail').remove()">关闭</button>
+                </div>
+            `);
+        });
+    });
+}
+
+        // ========== 灵感 ==========
+        function loadIdea(c) {
+    c.innerHTML = `<div class="card">
+        <h3>速记灵感</h3>
+        <div class="assist-input">
+            <input id="ideaInput" placeholder="捕捉一闪而过的念头...">
+            <input type="file" id="ideaImage" accept="image/*">
+            <button onclick="addIdea()">保存</button>
+        </div>
+    </div>
+    <div class="card"><h3>灵感卡片墙</h3><div id="ideaList" class="row"></div></div>`;
+    refreshIdea();
+}
+
+async function addIdea() {
+    const content = document.getElementById('ideaInput').value;
+    const file = document.getElementById('ideaImage').files[0];
+
+    const res = await fetch('/api/idea', {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({content})
+    });
+    const data = await res.json();
+
+    if (file && data.idea_id) {
+        const form = new FormData();
+        form.append('file', file);
+        form.append('module', 'idea');
+        form.append('record_id', data.idea_id);
+        await fetch('/api/image/upload', {method:'POST', body:form});
+    }
+    refreshIdea();
+}
+
+function refreshIdea() {
+    fetch('/api/idea').then(r=>r.json()).then(data=>{
+        const container = document.getElementById('ideaList');
+        container.innerHTML = '';
+        data.forEach(i => {
+            fetch('/api/image/list?module=idea&record_id=' + i.id).then(r=>r.json()).then(imgs => {
+                let imgHtml = imgs.map(img => `<img src="${img.url}" style="max-width:100%;border-radius:8px;margin-top:6px">`).join('');
+                container.innerHTML += `<div class="card" style="width:200px;min-height:80px">
+                    <p>${i.content}</p>${imgHtml}
+                    <small style="color:#bcb09b">${i.created_at}</small>
+                </div>`;
+            });
+        });
+    });
+}
+
+        // ========== 心情 ==========
+        function loadMood(c) {
+    c.innerHTML = `<div class="card">
+        <h3>记录今天的心情</h3>
+        <select id="moodSelect">
+            <option>😊 愉悦</option><option>😌 平静</option><option>😢 感伤</option><option>🔥 兴奋</option><option>🌧️ 低落</option>
+        </select>
+        <input id="moodNote" placeholder="备注(可选)">
+        <input type="file" id="moodImage" accept="image/*">
+        <button onclick="recordMood()">记录</button>
+    </div>
+    <div class="card"><h3>本周情绪轨迹</h3><div id="moodWeek"></div></div>`;
+    refreshMood();
+}
+
+async function recordMood() {
+    const mood = document.getElementById('moodSelect').value;
+    const note = document.getElementById('moodNote').value;
+    const file = document.getElementById('moodImage').files[0];
+
+    const res = await fetch('/api/mood', {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({mood, note})
+    });
+    const data = await res.json();
+
+    if (file && data.mood_id) {
+        const form = new FormData();
+        form.append('file', file);
+        form.append('module', 'mood');
+        form.append('record_id', data.mood_id);
+        await fetch('/api/image/upload', {method:'POST', body:form});
+    }
+    refreshMood();
+}
+
+function refreshMood() {
+    fetch('/api/mood').then(r=>r.json()).then(data=>{
+        const container = document.getElementById('moodWeek');
+        container.innerHTML = data.map(m => {
+            return `<span style="margin:4px;padding:4px 10px;background:#f5efe2;border-radius:14px;display:inline-block;cursor:pointer" onclick="viewMoodImg(${m.id})">${m.date} ${m.mood}</span>`;
+        }).join('');
+    });
+}
+
+function viewMoodImg(moodId) {
+    fetch('/api/image/list?module=mood&record_id=' + moodId).then(r=>r.json()).then(imgs => {
+        if (imgs.length > 0) {
+            const img = imgs[0];
+            const existing = document.getElementById('moodImgPop');
+            if (existing) existing.remove();
+            document.getElementById('moodWeek').insertAdjacentHTML('afterend',
+                `<div id="moodImgPop" class="card" style="position:relative"><img src="${img.url}" style="max-width:300px;border-radius:8px"><br><button class="small" onclick="document.getElementById('moodImgPop').remove()">关闭</button></div>`
+            );
+        }
+    });
+}
+
+        // ========== 纪念日 ==========
+        function loadReminder(c) {
+    c.innerHTML = `<div class="card">
+        <h3>添加纪念日</h3>
+        <input id="remTitle" placeholder="名称"><input id="remDate" type="date">
+        <input type="file" id="remImage" accept="image/*">
+        <button onclick="addReminder()">添加</button>
+    </div>
+    <div class="card"><h3>纪念日列表</h3><div id="remList"></div></div>`;
+    refreshReminder();
+}
+
+async function addReminder() {
+    const title = document.getElementById('remTitle').value;
+    const event_date = document.getElementById('remDate').value;
+    const file = document.getElementById('remImage').files[0];
+
+    const res = await fetch('/api/reminder', {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({title, event_date})
+    });
+    const data = await res.json();
+
+    if (file && data.rem_id) {
+        const form = new FormData();
+        form.append('file', file);
+        form.append('module', 'reminder');
+        form.append('record_id', data.rem_id);
+        await fetch('/api/image/upload', {method:'POST', body:form});
+    }
+    refreshReminder();
+}
+
+function refreshReminder() {
+    fetch('/api/reminder').then(r=>r.json()).then(data=>{
+        const container = document.getElementById('remList');
+        container.innerHTML = '';
+        data.forEach(r => {
+            let s = r.days_left > 0 ? `倒计时${r.days_left}天` : r.days_left === 0 ? '🎉今天' : `已过${Math.abs(r.days_left)}天`;
+            fetch('/api/image/list?module=reminder&record_id=' + r.id).then(r2=>r2.json()).then(imgs => {
+                let imgIcon = imgs.length > 0 ? ` <span style="cursor:pointer" onclick="viewRemImg(${r.id})">🖼️</span>` : '';
+                container.innerHTML += `<div style="padding:6px 0;border-bottom:1px solid #f0e9dc">📅 ${r.title} | ${r.event_date} | ${s}${imgIcon}</div>`;
+            });
+        });
+    });
+}
+
+function viewRemImg(id) {
+    fetch('/api/image/list?module=reminder&record_id=' + id).then(r=>r.json()).then(imgs => {
+        if (imgs.length > 0) {
+            const existing = document.getElementById('imgPop');
+            if (existing) existing.remove();
+            document.getElementById('remList').insertAdjacentHTML('afterend',
+                `<div id="imgPop" class="card"><img src="${imgs[0].url}" style="max-width:300px;border-radius:8px"><br><button class="small" onclick="document.getElementById('imgPop').remove()">关闭</button></div>`
+            );
+        }
+    });
+}
+
+        // ========== 写作区 ==========
+        function loadWriting(c) {
+    c.innerHTML = `<div class="row" style="height:100%">
+        <div class="card" style="width:200px">
+            <h3>作品</h3>
+            <input id="workTitle" placeholder="新作品名" style="width:100%;margin-bottom:6px"><button onclick="createWork()" style="width:100%">创建</button>
+            <div id="workList" style="margin-top:10px"></div>
+        </div>
+        <div class="card" style="flex:1">
+            <h3 id="chapTitle">选择一个作品</h3>
+            <textarea id="chapContent" rows="10" style="width:100%" placeholder="开始书写..."></textarea>
+            <input type="file" id="chapImage" accept="image/*" style="margin-top:6px">
+            <button onclick="saveChapter()">保存</button> <span id="wordCount">0字</span>
+            <div id="chapImages" style="margin-top:8px"></div>
+        </div>
+    </div>`;
+    refreshWorks();
+}
+
+let currentChapterId = null;
+
+function refreshWorks() {
+    fetch('/api/work').then(r=>r.json()).then(data=>{
+        document.getElementById('workList').innerHTML = data.map(w =>
+            `<div style="padding:6px;cursor:pointer" onclick="selectWork(${w.id})">📘 ${w.title}<br><small>${w.word_count}/${w.goal_words}字</small></div>`
+        ).join('');
+    });
+}
+
+function createWork() {
+    fetch('/api/work', {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({title: document.getElementById('workTitle').value})
+    }).then(refreshWorks);
+}
+
+function selectWork(wid) {
+    fetch('/api/work/'+wid+'/chapter').then(r=>r.json()).then(chapters => {
+        if (chapters.length > 0) {
+            currentChapterId = chapters[0].id;
+            document.getElementById('chapTitle').textContent = chapters[0].title;
+            fetch('/api/chapter/'+currentChapterId).then(r=>r.json()).then(d=>{
+                document.getElementById('chapContent').value = d.content || '';
+                document.getElementById('wordCount').textContent = d.word_count + '字';
+            });
+            loadChapterImages(currentChapterId);
+        }
+    });
+}
+
+function loadChapterImages(cid) {
+    fetch('/api/image/list?module=writing&record_id=' + cid).then(r=>r.json()).then(imgs => {
+        document.getElementById('chapImages').innerHTML = imgs.map(i =>
+            `<img src="${i.url}" style="max-width:150px;margin:4px;border-radius:8px">`
+        ).join('');
+    });
+}
+
+async function saveChapter() {
+    if (!currentChapterId) return alert('请先选择作品');
+    const content = document.getElementById('chapContent').value;
+    const file = document.getElementById('chapImage').files[0];
+
+    await fetch('/api/chapter/'+currentChapterId, {
+        method:'PUT', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({content})
+    });
+
+    if (file) {
+        const form = new FormData();
+        form.append('file', file);
+        form.append('module', 'writing');
+        form.append('record_id', currentChapterId);
+        await fetch('/api/image/upload', {method:'POST', body:form});
+        loadChapterImages(currentChapterId);
+    }
+
+    const wc = content.length;
+    document.getElementById('wordCount').textContent = wc + '字';
+}
+
+        // 初始加载
+        loadPage('assistant');
+    </script>
+</body>
+</html>
