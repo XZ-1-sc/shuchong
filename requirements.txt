@@ -1,1 +1,5 @@
-mysql-connector-python
+Flask>=3.0,<4.0
+PyMySQL>=1.1,<2.0
+python-dotenv>=1.0,<2.0
+pywebview>=5.0,<6.0
+requests>=2.31,<3.0

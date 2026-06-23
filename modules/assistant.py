@@ -163,7 +163,7 @@ def ask(user_id, user_input):
     """用户发送指令，自动解析并执行"""
     if not user_input or user_input.strip() in ["back", "0", "退出", "返回"]:
         return
-    print(f"👤 你：{user_input}")
+    print(f'👤 你：{user_input}')
     reply = chat(user_input)
     action = parse_action(reply)
 

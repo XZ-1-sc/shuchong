@@ -2,94 +2,89 @@
 <html lang="zh-CN">
 <head>
     <meta charset="UTF-8">
-    <title>树虫助手 - 登录</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>树虫的生活助手 - 登录</title>
     <style>
-        * { margin: 0; padding: 0; box-sizing: border-box; }
-        body {
-            font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
-            background: #f5f3ef;
-            display: flex; justify-content: center; align-items: center;
-            height: 100vh;
-        }
-        .login-box {
-            background: #fff; border-radius: 20px; padding: 40px;
-            box-shadow: 0 4px 20px rgba(0,0,0,0.06);
-            width: 380px; text-align: center;
-        }
-        .login-box .icon { font-size: 40px; }
-        .login-box h1 { font-size: 22px; color: #5b4b3a; margin: 10px 0; }
-        .login-box input {
-            display: block; width: 100%; margin: 12px 0; padding: 12px 16px;
-            border: 1px solid #e0d6c6; border-radius: 10px; font-size: 14px;
-            background: #fdfcfa; outline: none;
-        }
-        .login-box button {
-            width: 100%; padding: 12px; border: none; border-radius: 24px;
-            background: #b7a88b; color: #fff; font-size: 15px; font-weight: 600;
-            cursor: pointer; margin-top: 8px;
-        }
-        .login-box button:hover { background: #a69570; }
-        .tab { display: flex; gap: 0; margin-bottom: 20px; }
-        .tab span {
-            flex: 1; padding: 10px; cursor: pointer; border-bottom: 2px solid #e0d6c6;
-            color: #a89b84;
-        }
-        .tab span.active { border-bottom-color: #b7a88b; color: #5b4b3a; font-weight: 600; }
-        .msg { color: #c0392b; font-size: 13px; margin-top: 8px; min-height: 20px; }
-        .msg.success { color: #27ae60; }
+        :root { --ink:#485345; --muted:#8c9487; --sage:#708568; --sage-soft:#edf2e8; --line:#e7e2d8; --paper:#fffefd; --canvas:#fbfaf7; --terra:#d47755; }
+        * { box-sizing:border-box; }
+        body { min-width:320px; min-height:100vh; margin:0; color:var(--ink); background:var(--canvas); font-family:"Microsoft YaHei","PingFang SC","Noto Sans SC",system-ui,sans-serif; }
+        .auth-shell { display:grid; grid-template-columns:264px minmax(0,1fr); min-height:100vh; }
+        .brand-side { position:relative; display:flex; flex-direction:column; overflow:hidden; padding:29px 24px; border-right:1px solid var(--line); background:#fffefa; }
+        .brand-side::before { position:absolute; right:-42px; bottom:24px; color:rgba(112,133,104,.17); content:"🌿\A 🍃\A 🌱"; white-space:pre; font-size:76px; line-height:1.32; transform:rotate(-12deg); }
+        .brand { position:relative; display:flex; align-items:center; gap:10px; color:#52614e; font-size:18px; font-weight:800; }
+        .brand-mark { display:grid; width:37px; height:37px; place-items:center; border-radius:50%; background:var(--sage-soft); font-size:21px; }
+        .side-copy { position:relative; z-index:1; margin-top:76px; }
+        .side-copy h1 { margin:0; color:#556650; font-size:31px; line-height:1.35; letter-spacing:-.05em; }
+        .side-copy p { margin:16px 0 0; color:var(--muted); font-size:14px; line-height:1.8; }
+        .side-list { display:grid; gap:15px; margin:34px 0 0; padding:0; list-style:none; color:#687560; font-size:13px; }
+        .side-list li { display:flex; gap:9px; align-items:center; }
+        .side-list span { display:grid; width:26px; height:26px; place-items:center; border-radius:50%; background:#f3f5ef; }
+        .side-footer { position:relative; z-index:1; margin-top:auto; color:#929a8b; font-size:12px; }
+        .form-side { position:relative; display:grid; place-items:center; min-height:100vh; padding:42px; background:var(--paper); }
+        .form-side::after { position:absolute; right:25px; bottom:18px; color:rgba(112,133,104,.15); content:"🌱  🌿"; font-size:45px; letter-spacing:8px; }
+        .auth-date { position:absolute; top:28px; right:34px; color:#80877c; font-size:13px; }
+        .login-box { position:relative; z-index:1; width:min(430px,100%); padding:31px; border:1px solid var(--line); border-radius:15px; background:#fffefd; }
+        .mobile-brand { display:none; }
+        .login-box h2 { margin:0; color:#52614e; font-size:29px; letter-spacing:-.045em; }
+        .intro { margin:8px 0 25px; color:var(--muted); }
+        .tab { display:grid; grid-template-columns:1fr 1fr; margin:0 0 23px; border-bottom:1px solid var(--line); }
+        .tab button { padding:10px 6px; border:0; border-bottom:2px solid transparent; color:#93988f; background:transparent; font:inherit; font-weight:700; cursor:pointer; }
+        .tab button.active { border-bottom-color:var(--sage); color:#5e7257; }
+        .field { display:grid; gap:7px; margin:0 0 15px; }
+        .field label { color:#66735f; font-size:12px; font-weight:800; }
+        .field input { width:100%; min-height:45px; padding:10px 12px; border:1px solid #d8ddd2; border-radius:8px; outline:0; color:var(--ink); background:#fffefd; font:inherit; transition:border .15s ease,box-shadow .15s ease; }
+        .field input:focus { border-color:#98a98d; box-shadow:0 0 0 3px rgba(132,151,120,.14); }
+        .submit { width:100%; min-height:45px; margin-top:4px; border:0; border-radius:8px; color:#fffefa; background:#758a6d; font:inherit; font-weight:800; cursor:pointer; transition:background .15s ease,transform .15s ease; }
+        .submit:hover { background:#647a5e; transform:translateY(-1px); }
+        .msg { min-height:22px; margin:12px 0 0; color:#b65e50; font-size:13px; text-align:center; }
+        .msg.success { color:#66825f; }
+        .hint { margin:21px 0 0; color:#9aa093; font-size:12px; line-height:1.75; text-align:center; }
+        @media (max-width:720px) { .auth-shell { display:block; } .brand-side { display:none; } .form-side { min-height:100vh; padding:24px 18px; } .auth-date { top:18px; right:20px; } .login-box { margin-top:34px; padding:26px 21px; } .mobile-brand { display:flex; align-items:center; gap:9px; margin-bottom:35px; color:#53614e; font-size:17px; font-weight:800; } .mobile-brand span { display:grid; width:34px; height:34px; place-items:center; border-radius:50%; background:var(--sage-soft); font-size:19px; } }
     </style>
 </head>
 <body>
-    <div class="login-box">
-        <div class="icon">🐛</div>
-        <h1>树虫的生活助手</h1>
-        <div class="tab">
-            <span id="tabLogin" class="active" onclick="switchTab('login')">登录</span>
-            <span id="tabRegister" onclick="switchTab('register')">注册</span>
-        </div>
-        <div id="formLogin">
-            <input type="text" id="loginUser" placeholder="用户名">
-            <input type="password" id="loginPass" placeholder="密码">
-            <button onclick="doLogin()">登 录</button>
-        </div>
-        <div id="formRegister" style="display:none">
-            <input type="text" id="regUser" placeholder="用户名">
-            <input type="password" id="regPass" placeholder="密码">
-            <button onclick="doRegister()">注 册</button>
-        </div>
-        <div class="msg" id="msg"></div>
-    </div>
-
+    <main class="auth-shell">
+        <aside class="brand-side" aria-label="树虫的生活助手介绍">
+            <div class="brand"><span class="brand-mark">🌿</span><span>树虫的生活助手</span></div>
+            <div class="side-copy"><h1>把生活，<br>轻轻安放好。</h1><p>待办、习惯、心情和灵感，都可以在这里慢慢变得有序。</p><ul class="side-list"><li><span>🌞</span>从今天的三件小事开始</li><li><span>🌱</span>让习惯悄悄生长</li><li><span>💛</span>认真记录每一种心情</li></ul></div>
+            <div class="side-footer">✨ 不追赶完美，只记录真实的你。</div>
+        </aside>
+        <section class="form-side">
+            <div class="auth-date">📅 今天也要照顾好自己</div>
+            <div class="login-box">
+                <div class="mobile-brand"><span>🌿</span>树虫的生活助手</div>
+                <h2 id="formTitle">欢迎回来，树虫 👋</h2>
+                <p class="intro" id="formIntro">登录后，继续整理今天的生活。</p>
+                <div class="tab" role="tablist"><button id="tabLogin" class="active" type="button" role="tab" aria-selected="true" onclick="switchTab('login')">登录</button><button id="tabRegister" type="button" role="tab" aria-selected="false" onclick="switchTab('register')">注册</button></div>
+                <div id="formLogin"><div class="field"><label for="loginUser">用户名</label><input type="text" id="loginUser" autocomplete="username" placeholder="输入你的用户名"></div><div class="field"><label for="loginPass">密码</label><input type="password" id="loginPass" autocomplete="current-password" placeholder="输入你的密码" onkeydown="if(event.key==='Enter')doLogin()"></div><button class="submit" type="button" onclick="doLogin()">进入我的生活助手 ✨</button></div>
+                <div id="formRegister" style="display:none"><div class="field"><label for="regUser">用户名</label><input type="text" id="regUser" autocomplete="username" placeholder="为自己取一个名字"></div><div class="field"><label for="regPass">密码</label><input type="password" id="regPass" autocomplete="new-password" placeholder="设置一个密码" onkeydown="if(event.key==='Enter')doRegister()"></div><button class="submit" type="button" onclick="doRegister()">创建我的生活空间 🌱</button></div>
+                <div class="msg" id="msg" role="status" aria-live="polite"></div>
+                <p class="hint">🪴 先从一件小事开始，生活会慢慢回应你。</p>
+            </div>
+        </section>
+    </main>
     <script>
-        function switchTab(t) {
-            document.getElementById('tabLogin').classList.toggle('active', t==='login');
-            document.getElementById('tabRegister').classList.toggle('active', t==='register');
-            document.getElementById('formLogin').style.display = t==='login' ? 'block' : 'none';
-            document.getElementById('formRegister').style.display = t==='register' ? 'block' : 'none';
-            document.getElementById('msg').textContent = '';
+        function switchTab(type) {
+            const login = type === 'login';
+            document.getElementById('tabLogin').classList.toggle('active', login);
+            document.getElementById('tabRegister').classList.toggle('active', !login);
+            document.getElementById('tabLogin').setAttribute('aria-selected', login);
+            document.getElementById('tabRegister').setAttribute('aria-selected', !login);
+            document.getElementById('formLogin').style.display = login ? 'block' : 'none';
+            document.getElementById('formRegister').style.display = login ? 'none' : 'block';
+            document.getElementById('formTitle').textContent = login ? '欢迎回来，树虫 👋' : '从今天开始，慢慢来 🌱';
+            document.getElementById('formIntro').textContent = login ? '登录后，继续整理今天的生活。' : '给生活一点清晰感，把想做的事轻轻放好。';
+            const message = document.getElementById('msg'); message.textContent = ''; message.className = 'msg';
         }
         async function doLogin() {
-            const u = document.getElementById('loginUser').value;
-            const p = document.getElementById('loginPass').value;
-            const res = await fetch('/api/login', {
-                method: 'POST', headers: {'Content-Type':'application/json'},
-                body: JSON.stringify({username: u, password: p})
-            });
-            const data = await res.json();
-            if (data.success) location.href = '/';
-            else document.getElementById('msg').textContent = data.message;
+            const username = document.getElementById('loginUser').value.trim(); const password = document.getElementById('loginPass').value; const message = document.getElementById('msg');
+            if (!username || !password) { message.textContent = '请填写用户名和密码。'; return; }
+            try { const response = await fetch('/api/login', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({username, password})}); const data = await response.json(); if (data.success) location.href = '/'; else message.textContent = data.message || '用户名或密码错误。'; } catch { message.textContent = '暂时无法登录，请稍后重试。'; }
         }
         async function doRegister() {
-            const u = document.getElementById('regUser').value;
-            const p = document.getElementById('regPass').value;
-            const res = await fetch('/api/register', {
-                method: 'POST', headers: {'Content-Type':'application/json'},
-                body: JSON.stringify({username: u, password: p})
-            });
-            const data = await res.json();
-            const msg = document.getElementById('msg');
-            if (data.success) { msg.className = 'msg success'; msg.textContent = '注册成功，请登录'; switchTab('login'); }
-            else { msg.className = 'msg'; msg.textContent = '注册失败'; }
+            const username = document.getElementById('regUser').value.trim(); const password = document.getElementById('regPass').value; const message = document.getElementById('msg');
+            if (!username || !password) { message.textContent = '请填写用户名和密码。'; return; }
+            try { const response = await fetch('/api/register', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({username, password})}); const data = await response.json(); if (data.success) { switchTab('login'); message.className = 'msg success'; message.textContent = '注册成功，请登录。'; } else message.textContent = data.message || '注册失败，请换一个用户名后重试。'; } catch { message.textContent = '暂时无法注册，请稍后重试。'; }
         }
     </script>
 </body>
